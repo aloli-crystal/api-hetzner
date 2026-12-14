@@ -11,7 +11,7 @@ require "../src/hetzner_api"
 # transport.stub("GET", /server/, status: 200, body: %([{"server":{...}}]))
 #
 # client = HetznerApi::Client.new(
-#   username: "ws+aloli",
+#   username: "#ws+exemple",
 #   password: "secret",
 #   transport: transport,
 # )

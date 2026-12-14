@@ -54,8 +54,8 @@ require "./hetzner_api/client"
 #
 # # Inscrire une clé SSH (idempotent — pas d'erreur si déjà là)
 # key = client.ssh_keys.ensure(
-#   name: "philippe.aloli.fr",
-#   public_key: File.read(ENV["HOME"] + "/.ssh/philippe.aloli.fr.pub"),
+#   name: "admin@initech.example",
+#   public_key: File.read(ENV["HOME"] + "/.ssh/id_ed25519.pub"),
 # )
 #
 # # Activer le rescue Linux avec auth par clé
@@ -72,7 +72,7 @@ require "./hetzner_api/client"
 # client.reset.execute(server_number: 321, type: HetznerApi::Endpoints::ResetType::HW)
 #
 # # Poser le reverse DNS
-# client.rdns.set(ip: "1.2.3.4", ptr: "myhost.aloli.fr")
+# client.rdns.set(ip: "1.2.3.4", ptr: "myhost.initech.example")
 # ```
 module HetznerApi
 end

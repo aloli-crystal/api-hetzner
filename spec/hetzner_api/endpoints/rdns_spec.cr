@@ -9,13 +9,13 @@ describe HetznerApi::Endpoints::Rdns do
         "GET",
         /rdns$/,
         status: 200,
-        body: %([{"rdns":{"ip":"1.2.3.4","ptr":"web01.aloli.fr"}},{"rdns":{"ip":"5.6.7.8","ptr":"db01.aloli.fr"}}]),
+        body: %([{"rdns":{"ip":"1.2.3.4","ptr":"web01.initech.example"}},{"rdns":{"ip":"5.6.7.8","ptr":"db01.initech.example"}}]),
       )
 
       records = client.rdns.list
       records.size.should eq(2)
       records.first.ip.should eq("1.2.3.4")
-      records.first.ptr.should eq("web01.aloli.fr")
+      records.first.ptr.should eq("web01.initech.example")
     end
   end
 
@@ -27,12 +27,12 @@ describe HetznerApi::Endpoints::Rdns do
         "GET",
         /rdns\/1\.2\.3\.4/,
         status: 200,
-        body: %({"rdns":{"ip":"1.2.3.4","ptr":"web01.aloli.fr"}}),
+        body: %({"rdns":{"ip":"1.2.3.4","ptr":"web01.initech.example"}}),
       )
 
       record = client.rdns.get("1.2.3.4")
       record.ip.should eq("1.2.3.4")
-      record.ptr.should eq("web01.aloli.fr")
+      record.ptr.should eq("web01.initech.example")
     end
 
     it "lève NotFound si l'IP n'a pas de PTR" do
@@ -59,15 +59,15 @@ describe HetznerApi::Endpoints::Rdns do
         "POST",
         /rdns\/1\.2\.3\.4/,
         status: 200,
-        body: %({"rdns":{"ip":"1.2.3.4","ptr":"web01.aloli.fr"}}),
+        body: %({"rdns":{"ip":"1.2.3.4","ptr":"web01.initech.example"}}),
       )
 
-      record = client.rdns.set(ip: "1.2.3.4", ptr: "web01.aloli.fr")
-      record.ptr.should eq("web01.aloli.fr")
+      record = client.rdns.set(ip: "1.2.3.4", ptr: "web01.initech.example")
+      record.ptr.should eq("web01.initech.example")
 
       req = transport.requests.last
       req.method.should eq("POST")
-      req.body.should contain("ptr=web01.aloli.fr")
+      req.body.should contain("ptr=web01.initech.example")
     end
   end
 

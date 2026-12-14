@@ -7,6 +7,13 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de https://keepachangelog.com/fr/1.1.0/[Keep a Changelog]
 et ce projet suit https://semver.org/lang/fr/[Semantic Versioning].
 
+== 0.1.7 (14 décembre 2026)
+
+=== Modifié
+
+* Exemples et specs sans nom réel : clé `admin@initech.example`,
+  hôtes `*.initech.example` ; note du README sans nom de société.
+
 == 0.1.4 (16 octobre 2026)
 
 === Modifié
