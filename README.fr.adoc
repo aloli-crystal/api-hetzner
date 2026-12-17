@@ -141,7 +141,7 @@ Le jeton se crée dans la Hetzner Console, dans un projet
 
 * `client.zones`   — `list`, `get` (par nom ou identifiant).
 * `client.rrsets`  — `list`, `get`, `create`, `add_records`,
-                     `set_records`, `remove_records`.
+                     `set_records`, `remove_records`, `change_ttl`.
 * `client.actions` — `get`, `wait`.
 
 [source,crystal]
@@ -174,7 +174,8 @@ dns.actions.wait(action)
 * *TTL* : sans `ttl`, celui de la zone s'applique. Avec `add_records`,
   un `ttl` différent de celui déjà posé sur le rrset n'est pas accepté.
 * *`set_records`* remplace toutes les valeurs d'un rrset existant, sans
-  changer son TTL. Si le rrset n'existe pas, utilisez `create`.
+  changer son TTL (voir `change_ttl`). Si le rrset n'existe pas,
+  utilisez `create`.
 * *Écritures asynchrones* : elles rendent une action. `actions.wait`
   lève `ActionFailed` si elle échoue, `ActionTimeout` si elle dépasse
   le délai (une minute par défaut).

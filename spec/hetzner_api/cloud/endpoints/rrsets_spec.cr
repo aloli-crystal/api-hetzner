@@ -111,6 +111,19 @@ describe HetznerApi::Cloud::Endpoints::Rrsets do
     end
   end
 
+  describe "#change_ttl" do
+    it "envoie le TTL, et null pour revenir à celui de la zone" do
+      transport = FakeCloudTransport.new.respond(201, action_response).respond(201, action_response)
+      rrsets = build_cloud_client(transport).rrsets
+      rrsets.change_ttl("example.com", "_acme-challenge", "TXT", 60)
+      rrsets.change_ttl("example.com", "_acme-challenge", "TXT", nil)
+
+      transport.requests.map(&.method).should eq(["POST", "POST"])
+      transport.requests.map(&.url).uniq.should eq(["#{RRSET_URL}/actions/change_ttl"])
+      transport.requests.map(&.json).should eq([JSON.parse(%({"ttl":60})), JSON.parse(%({"ttl":null}))])
+    end
+  end
+
   describe "#remove_records" do
     it "n'envoie que la valeur retirée, à l'action remove_records" do
       transport = FakeCloudTransport.new.respond(201, action_response)

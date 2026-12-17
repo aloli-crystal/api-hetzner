@@ -70,7 +70,8 @@ module HetznerApi
         end
 
         # Remplace tous les enregistrements d'un rrset *existant* ; son
-        # TTL ne change pas. Pour un rrset absent, utiliser `create`.
+        # TTL ne change pas (voir `change_ttl`). Pour un rrset absent,
+        # utiliser `create`.
         #
         # `POST …/{rr_name}/{rr_type}/actions/set_records`.
         def set_records(
@@ -93,6 +94,15 @@ module HetznerApi
           records : Array(String) | Array(Record),
         ) : Action
           run_action("remove_records", zone, name, type, build_body(records))
+        end
+
+        # Change le TTL d'un rrset existant, en secondes (60 au moins).
+        # `nil` : le TTL par défaut de la zone s'applique.
+        #
+        # `POST …/{rr_name}/{rr_type}/actions/change_ttl`.
+        def change_ttl(zone : String | Int32 | Int64, name : String, type : String, ttl : Int32?) : Action
+          # `ttl` est obligatoire dans la requête, même nul.
+          run_action("change_ttl", zone, name, type, {ttl: ttl}.to_json)
         end
 
         private def run_action(action : String, zone, name : String, type : String, body : String) : Action

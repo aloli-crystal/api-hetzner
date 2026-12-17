@@ -7,6 +7,13 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de https://keepachangelog.com/fr/1.1.0/[Keep a Changelog]
 et ce projet suit https://semver.org/lang/fr/[Semantic Versioning].
 
+== 0.1.9 (17 décembre 2026)
+
+=== Ajouté
+
+* `rrsets.change_ttl` : change le TTL d'un rrset existant, que
+  `set_records` ne modifie pas.
+
 == 0.1.8 (17 décembre 2026)
 
 === Ajouté
