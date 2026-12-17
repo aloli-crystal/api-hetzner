@@ -6,18 +6,25 @@ require "./hetzner_api/endpoints/boot"
 require "./hetzner_api/endpoints/reset"
 require "./hetzner_api/endpoints/rdns"
 require "./hetzner_api/client"
+require "./hetzner_api/cloud/client"
 
-# HetznerApi — client Crystal pur (stdlib uniquement) pour l'API
-# Hetzner Robot Webservice (https://robot-ws.your-server.de).
+# HetznerApi — client Crystal pur (stdlib uniquement) pour deux API
+# de Hetzner, avec deux clients distincts :
 #
-# Cible exclusive : *les serveurs dédiés bare-metal classiques*
-# (mensuels, gammes EX/AX/SX). À NE PAS confondre avec :
+# * `HetznerApi::Client` — API Hetzner Robot Webservice
+#   (https://robot-ws.your-server.de), pour *les serveurs dédiés
+#   bare-metal classiques* (mensuels, gammes EX/AX/SX).
+# * `HetznerApi::Cloud::Client` — API Hetzner Cloud
+#   (https://api.hetzner.cloud/v1), pour *la gestion du DNS
+#   uniquement* (zones et rrsets).
 #
-# * Hetzner Cloud API (`api.hetzner.cloud`) — pour les VPS, autre
-#   produit, autre API, SDK officiels Go/Python disponibles côté
-#   Hetzner. Ce shard ne couvre PAS Hetzner Cloud.
-# * Hetzner DNS Console API (`dns.hetzner.com/api`) — gestion de
-#   zones DNS publiques, sans rapport avec le bare-metal.
+# Ne sont PAS couverts :
+#
+# * le reste de l'API Hetzner Cloud (VPS, réseaux, volumes…) ;
+# * l'ancienne API DNS Console (`dns.hetzner.com/api`), remplacée par
+#   l'API Hetzner Cloud.
+#
+# == API Robot
 #
 # Couvre le strict nécessaire au flow beryl :
 #
@@ -73,6 +80,24 @@ require "./hetzner_api/client"
 #
 # # Poser le reverse DNS
 # client.rdns.set(ip: "1.2.3.4", ptr: "myhost.initech.example")
+# ```
+#
+# == API Cloud (DNS)
+#
+# * `client.zones`   — lister les zones, en lire une par nom ou id.
+# * `client.rrsets`  — lister, lire et créer les rrsets ; ajouter,
+#                      remplacer ou retirer des enregistrements.
+# * `client.actions` — attendre la fin d'une écriture (asynchrone).
+#
+# Authentification : jeton *Bearer* créé dans la Hetzner Console.
+#
+# ```
+# dns = HetznerApi::Cloud::Client.new(token: ENV["HCLOUD_TOKEN"])
+#
+# # Ajouter une valeur TXT sans perdre les autres
+# value = HetznerApi::Cloud.txt_value("condensé")
+# action = dns.rrsets.add_records("example.com", "_acme-challenge", "TXT", [value])
+# dns.actions.wait(action)
 # ```
 module HetznerApi
 end

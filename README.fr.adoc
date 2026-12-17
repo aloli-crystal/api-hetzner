@@ -6,7 +6,8 @@
 [.lead]
 Client Crystal pur (stdlib uniquement) pour l'API
 https://robot.hetzner.com/doc/webservice/en.html[Hetzner Robot Webservice]
-— les serveurs dédiés bare-metal classiques (mensuels), gammes EX/AX/SX.
+— les serveurs dédiés bare-metal classiques (mensuels), gammes EX/AX/SX —
+et pour le DNS de l'API https://docs.hetzner.cloud/[Hetzner Cloud].
 
 [NOTE]
 .Note de l'auteur (26 avril 2026)
@@ -26,13 +27,23 @@ Retours utilisateurs bienvenus (issues, PR), notamment sur le flow
 réel `prepare_rescue` → `reset(hw)` → boot rescue.
 ====
 
-== À ne PAS confondre
+== Deux API, deux clients
 
-* *Hetzner Cloud API* (`api.hetzner.cloud`) — pour les VPS, autre
-  produit, autre API, SDK officiels Go/Python disponibles côté
-  Hetzner. Ce shard ne couvre PAS Hetzner Cloud.
-* *Hetzner DNS Console API* (`dns.hetzner.com/api`) — gestion de
-  zones DNS publiques, sans rapport avec le bare-metal.
+[cols="2,2,2,2", options="header"]
+|===
+| Client | API | Usage | Authentification
+| `HetznerApi::Client` | Robot (`robot-ws.your-server.de`) | Serveurs dédiés | HTTP Basic
+| `HetznerApi::Cloud::Client` | Cloud (`api.hetzner.cloud/v1`) | DNS : zones et rrsets | Jeton Bearer
+|===
+
+Ne sont pas couverts :
+
+* le reste de l'API Hetzner Cloud (VPS, réseaux, volumes…) ;
+* l'ancienne API DNS Console (`dns.hetzner.com/api`), remplacée par
+  l'API Hetzner Cloud.
+
+Les sections qui suivent décrivent le client Robot ; le client Cloud
+est décrit dans <<dns>>.
 
 == Périmètre
 
@@ -119,6 +130,62 @@ Le shard lève `HetznerApi::RateLimited` (sous-classe d'`Error`)
 avec les champs `max_request` et `interval` extraits du body
 d'erreur Hetzner.
 
+[[dns]]
+== DNS (API Hetzner Cloud)
+
+NOTE: Ce client est testé avec un transport simulé, d'après la
+documentation officielle. Il n'a pas été essayé sur un compte réel.
+
+Le jeton se crée dans la Hetzner Console, dans un projet
+(Security → API Tokens). Il ne vaut que pour ce projet.
+
+* `client.zones`   — `list`, `get` (par nom ou identifiant).
+* `client.rrsets`  — `list`, `get`, `create`, `add_records`,
+                     `set_records`, `remove_records`.
+* `client.actions` — `get`, `wait`.
+
+[source,crystal]
+----
+require "api-hetzner"
+
+dns = HetznerApi::Cloud::Client.new(token: ENV["HCLOUD_TOKEN"])
+
+zone = dns.zones.get("example.com")
+puts "#{zone.id} #{zone.status}"
+
+# Ajouter une valeur TXT : les autres valeurs du rrset sont gardées,
+# et le rrset est créé s'il n'existe pas.
+value = HetznerApi::Cloud.txt_value("condensé")
+action = dns.rrsets.add_records("example.com", "_acme-challenge", "TXT", [value], ttl: 60)
+dns.actions.wait(action)
+
+# Ne retirer que cette valeur. Un rrset devenu vide est supprimé.
+action = dns.rrsets.remove_records("example.com", "_acme-challenge", "TXT", [value])
+dns.actions.wait(action)
+----
+
+À savoir :
+
+* *Nom d'un rrset* : relatif à la zone, en minuscules, sans point
+  final ; `@` pour l'apex.
+* *Valeur d'un TXT* : entre guillemets. `HetznerApi::Cloud.txt_value`
+  les ajoute. Une valeur s'identifie telle qu'elle est écrite : retirez-la
+  sous la même forme.
+* *TTL* : sans `ttl`, celui de la zone s'applique. Avec `add_records`,
+  un `ttl` différent de celui déjà posé sur le rrset n'est pas accepté.
+* *`set_records`* remplace toutes les valeurs d'un rrset existant, sans
+  changer son TTL. Si le rrset n'existe pas, utilisez `create`.
+* *Écritures asynchrones* : elles rendent une action. `actions.wait`
+  lève `ActionFailed` si elle échoue, `ActionTimeout` si elle dépasse
+  le délai (une minute par défaut).
+* *Pagination* : `list` lit toutes les pages.
+* *Limite de débit* : 3600 requêtes par heure et par projet par défaut.
+  Au-delà, `HetznerApi::Cloud::RateLimited` donne `max_request`,
+  `remaining` et `reset_at`. Aucune requête n'est relancée
+  automatiquement.
+* *Jeton* : il n'apparaît ni dans les messages d'erreur, ni dans
+  `inspect`.
+
 == Hiérarchie d'exceptions
 
 * `HetznerApi::Error` — base de toutes les erreurs du shard
@@ -128,6 +195,14 @@ d'erreur Hetzner.
 * `HetznerApi::Conflict` — HTTP 409 (ex: `KEY_ALREADY_EXISTS`)
 * `HetznerApi::MaintenanceMode` — HTTP 503
 * `HetznerApi::ApiError` — autre 4xx/5xx (avec `http_status` et `error_code`)
+
+Le client Cloud utilise les mêmes classes, avec ces différences :
+
+* `HetznerApi::Cloud::RateLimited` (sous-classe de `RateLimited`) — HTTP 429
+* `HetznerApi::MaintenanceMode` — HTTP 503, ou 403 avec le code `maintenance`
+* `HetznerApi::ApiError` — aussi pour une réponse vide, illisible ou incomplète
+* `HetznerApi::Cloud::ActionFailed`, `HetznerApi::Cloud::ActionTimeout` —
+  écriture asynchrone en échec ou trop longue
 
 == Installation
 

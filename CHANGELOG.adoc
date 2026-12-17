@@ -7,6 +7,26 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 Le format s'inspire de https://keepachangelog.com/fr/1.1.0/[Keep a Changelog]
 et ce projet suit https://semver.org/lang/fr/[Semantic Versioning].
 
+== 0.1.8 (17 décembre 2026)
+
+=== Ajouté
+
+* *Gestion du DNS* par l'API Hetzner Cloud (`api.hetzner.cloud/v1`), avec
+  un nouveau client `HetznerApi::Cloud::Client`, authentifié par jeton
+  Bearer. Le client Robot ne change pas.
+** `zones` : `list`, `get` (par nom ou identifiant).
+** `rrsets` : `list`, `get`, `create`, `add_records`, `set_records`,
+   `remove_records`.
+** `actions` : `get`, `wait` (les écritures sont asynchrones).
+* `HetznerApi::Cloud.txt_value` : met un texte au format d'une valeur TXT.
+* Erreurs `HetznerApi::Cloud::RateLimited` (HTTP 429, avec `remaining` et
+  `reset_at`), `ActionFailed` et `ActionTimeout`.
+
+=== Modifié
+
+* README, description du shard et commentaire d'en-tête du module : ils
+  indiquaient que le shard ne couvrait ni Hetzner Cloud ni le DNS.
+
 == 0.1.7 (14 décembre 2026)
 
 === Modifié
