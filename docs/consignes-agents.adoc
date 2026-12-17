@@ -1,0 +1,108 @@
+= Consignes aux agents : api-hetzner
+:toc: left
+:toclevels: 2
+:sectnums:
+:lang: fr
+:source-highlighter: rouge
+
+Ce document s'adresse aux agents, et aux personnes, qui travaillent sur un lot du plan de portage de Bezel dans le dépôt `aloli-crystal/api-hetzner`.
+Lisez-le en entier avant de commencer, puis lisez l'issue de votre lot et le plan complet : https://github.com/aloli-crystal/bezel/blob/production/docs/bezel-plan-de-portage.adoc[plan de portage].
+
+== Contexte
+
+Bezel est un client ACME écrit en Crystal pour FreeBSD, qui remplace `acme.sh`.
+Il est réparti en deux dépôts : `acme` (la bibliothèque du protocole) et `bezel` (le client en ligne de commande).
+Le travail est découpé en lots indépendants, chacun décrit dans une issue.
+Ce dépôt est un shard existant, qui reçoit le lot L9c (gestion du DNS) pour servir de fournisseur à Bezel.
+
+== Règles de travail
+
+* *Un lot, une branche, une demande de fusion.* Créez une branche à partir de `production`, nommée `lot-<id>-<mot-cle>` en minuscules et tirets (par exemple `lot-l1-libcrypto`), et ouvrez une seule demande de fusion pour le lot.
+* *Restez dans le périmètre du lot.* Si vous constatez un problème hors périmètre, ouvrez une issue au lieu de le corriger.
+* *Ne fusionnez jamais.* L'opérateur relit et fusionne chaque demande. Ne poussez jamais directement sur `production`.
+* *Aucune dépendance nouvelle sans accord.* Seules les dépendances annoncées dans le plan pour votre lot sont acceptées. Toute autre demande se pose dans la demande de fusion, sans l'ajouter.
+* *Aucun secret.* Ni clé, ni jeton, ni mot de passe dans le code, les tests, les journaux ou les messages d'erreur.
+* *N'inventez rien sur une API externe.* Vérifiez chaque point d'accès et chaque comportement dans la documentation officielle, et indiquez vos sources dans la demande de fusion.
+* *Jamais de requête réelle vers un service de production* (autorité ACME, API d'un hébergeur) depuis les tests. Les tests utilisent un transport simulé, un faux serveur ou Pebble.
+* *Noms de fichiers* en minuscules, sans accent, sans espace, sans `_`, avec des tirets pour seuls séparateurs. Cette règle vaut pour la documentation et les scripts ; les fichiers Crystal suivent les conventions du langage.
+* *Documentation en AsciiDoc.*
+* *Messages de commit en français*, au format `Version X.Y.Z : résumé`.
+* *Chaque demande de fusion met à jour* la version (troisième chiffre) dans `shard.yml`, ainsi que `CHANGELOG.adoc` et `CHANGELOG.fr.adoc`.
+
+== Démarche d'un lot
+
+. Lire l'issue du lot, le plan et ce document.
+. Créer la branche.
+. Écrire les tests en premier quand c'est possible.
+. Implémenter, en gardant les interfaces décrites dans `docs/contrats.adoc` (une fois le lot L0 fusionné).
+. Lancer les vérifications ci-dessous.
+. Mettre à jour la version et les changelogs.
+. Ouvrir la demande de fusion et vous arrêter.
+
+== Vérifications avant la demande de fusion
+
+Ces commandes sont celles de l'intégration continue.
+Elles doivent toutes réussir.
+
+[source,shell]
+----
+shards install && crystal tool format --check src/ spec/ && crystal spec --error-on-warnings && crystal run lib/ameba/bin/ameba.cr -- src spec
+----
+
+== Contenu de la demande de fusion
+
+La description, en français, contient quatre parties :
+
+* ce que fait le lot, en quelques lignes ;
+* ce qui n'est pas fait, avec la raison ;
+* les décisions prises, et leurs alternatives écartées ;
+* les questions pour l'opérateur.
+
+Ajoutez comment vérifier le résultat, et les sources consultées pour tout point qui dépend d'une API externe.
+
+== Quand vous arrêter et demander
+
+Arrêtez-vous et posez la question dans la demande de fusion, ou dans une issue, si :
+
+* l'issue et le plan se contredisent, ou laissent un choix ouvert qui change le résultat ;
+* le lot demande de modifier une interface figée dans `docs/contrats.adoc` ;
+* un lot dont vous dépendez n'est pas fusionné ;
+* vous ne pouvez pas vérifier un comportement d'API dans la documentation officielle.
+
+== Lots sensibles
+
+Les lots portant l'étiquette `sensible` (cryptographie, coffre de secrets, DNS-01, sécurité) sont relus par un second agent qui n'a pas participé à l'écriture, puis par l'opérateur.
+Pour ces lots :
+
+* n'écrivez aucune cryptographie vous-même : utilisez uniquement les fonctions de la bibliothèque système (libcrypto) ;
+* utilisez des vecteurs de test officiels quand ils existent ;
+* ne passez jamais un secret en argument de commande (il serait visible avec `ps`) ;
+* appelez les programmes externes sans passer par un interpréteur de commandes (`sh -c`) et sans interpoler de valeur dans une commande.
+
+== Particularités du dépôt `api-hetzner`
+
+*Rôle.* Client Crystal en bibliothèque standard seule pour l'API Hetzner Robot (serveurs dédiés). Le lot L9c y ajoute la gestion du DNS.
+
+*Lot de ce dépôt.* L9c : gestion du DNS dans le shard. Il ne dépend d'aucun autre lot et peut démarrer tout de suite.
+
+*Règles propres.*
+
+* Le code Robot existant ne change pas : même client, même authentification HTTP Basic.
+* Le DNS de Hetzner passe par l'API Hetzner Cloud (`api.hetzner.cloud/v1`) avec un jeton Bearer créé dans la Hetzner Console. Ajoutez un client distinct (par exemple `HetznerApi::Cloud::Client`) à côté du client Robot.
+* Ajoutez les points d'accès `zones` (liste, lecture par nom) et `rrsets` (liste, lecture, création, et actions pour ajouter, remplacer et retirer des enregistrements d'un rrset identifié par son nom et son type).
+* Ne ciblez que la nouvelle API : l'ancienne console DNS (`dns.hetzner.com`) est dépréciée.
+* *Vérifiez chaque point d'accès et chaque action dans la documentation officielle (docs.hetzner.cloud) avant de coder*, et citez vos sources dans la demande de fusion.
+* Gardez les conventions du shard : transport HTTP injectable, erreurs typées, aucune dépendance externe.
+* Gérez la pagination et les limites de débit de l'API.
+* Aucun appel réel dans les tests : transport simulé uniquement. Aucun jeton dans les messages d'erreur.
+* Le commentaire d'en-tête du module et le README indiquent aujourd'hui que le shard ne couvre ni Hetzner Cloud ni la console DNS : mettez-les à jour, ainsi que le CHANGELOG. La version monte d'un cran mineur, puisqu'une fonctionnalité est ajoutée.
+
+*Cas à tester.*
+
+* lire une zone par son nom ;
+* ajouter une valeur TXT à un rrset existant sans perdre les autres valeurs ;
+* créer le rrset s'il n'existe pas ;
+* retirer une seule valeur d'un rrset qui en contient plusieurs ;
+* une erreur de l'API devient une erreur typée, sans le jeton.
+
+Ce dernier cas, deux valeurs TXT sur le même nom, correspond à l'émission d'un certificat wildcard avec son nom de base : c'est le cas qui justifie ce lot.
